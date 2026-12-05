@@ -32,9 +32,10 @@ uv run --script sensores\grafica_sensores.py 2026-12-05 --desde 02:00 --hasta 04
 uv run --script sensores\grafica_sensores.py 2026-12-05 --huecos
 ```
 
-Con un chip Nuvoton sin configuración de placa en LibreHardwareMonitor, las líneas de +12 V y +5 V aparecen como
-`Voltage #n` sin escalar (valor del divisor, no el voltaje real); para el diagnóstico importa si caen justo antes
-de un hueco. No mide el voltaje del enchufe: para eso hace falta un no-break con USB o un medidor.
+Placa: ASUS ROG STRIX B650E-F GAMING WIFI (Nuvoton NCT6799D). LibreHardwareMonitor no trae su configuración, así
+que el registrador agrega `+5V` (`Voltage #2` x5) y `+12V` (`Voltage #5` x12) con los divisores de las ASUS AM5
+hermanas (ROG STRIX X670E, PRIME B650). Si se edita `registrar_sensores.ps1`, la tarea lo recarga sola en ~1 min.
+No mide el voltaje del enchufe: para eso hace falta un no-break con USB o un medidor.
 
 ## Notes
 
