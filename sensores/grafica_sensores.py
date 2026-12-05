@@ -23,7 +23,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 
 CARPETA = Path(__file__).resolve().parent.parent / "monitoreo" / "sensores"
-HUECO_S = 30  # más de esto sin lecturas = la PC estuvo apagada, colgada o suspendida
+HUECO_S = 90  # más de esto sin lecturas = la PC estuvo apagada, colgada o suspendida
 
 CPU_GPU = r"Ryzen|Intel|Core\(TM\)|Radeon|NVIDIA|GeForce"
 # (título, tipo de sensor, regex que debe cumplir la columna, regex que la excluye)

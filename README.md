@@ -17,7 +17,7 @@ Included files:
 `sensores/` deja un registro continuo, desde que arranca Windows, para diagnosticar apagones o cuelgues
 durante las sesiones largas de IA (renders, ComfyUI, LM Studio).
 
-- `sensores/registrar_sensores.ps1`: cada 5 s lee con `LibreHardwareMonitorLib.dll` (de `LibreHardwareMonitor_exe/`)
+- `sensores/registrar_sensores.ps1`: cada 30 s lee con `LibreHardwareMonitorLib.dll` (de `LibreHardwareMonitor_exe/`)
   voltajes de la tarjeta madre y del CPU/GPU, consumo en W, temperaturas, ventiladores y carga. Escribe un CSV por
   día en `monitoreo/sensores/sensores_AAAAMMDD.csv` directo al disco (write-through), así que si la PC se apaga de
   golpe quedan las lecturas hasta el último momento. Borra los CSV de más de 30 días.

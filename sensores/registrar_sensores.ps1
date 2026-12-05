@@ -1,5 +1,5 @@
 <#
-Registra voltajes, consumo (W), temperaturas y ventiladores cada pocos segundos en un CSV por día.
+Registra voltajes, consumo (W), temperaturas y ventiladores cada 30 segundos en un CSV por día.
 
 Usa LibreHardwareMonitorLib.dll (la de LibreHardwareMonitor_exe). Cada línea se escribe directo al disco
 (WriteThrough + Flush), así que si la PC se apaga de golpe el CSV conserva hasta la última lectura: el hueco
@@ -8,10 +8,10 @@ en la columna Fecha marca el momento del apagón.
 Necesita administrador (y el driver PawnIO) para leer los voltajes de la tarjeta madre (+12V, +5V, +3.3V, Vcore).
 Sin eso solo salen los sensores de la GPU y parte del CPU.
 
-  powershell -NoProfile -ExecutionPolicy Bypass -File registrar_sensores.ps1 [-Intervalo 5] [-Dias 30]
+  powershell -NoProfile -ExecutionPolicy Bypass -File registrar_sensores.ps1 [-Intervalo 30] [-Dias 30]
 #>
 param(
-    [int]$Intervalo = 5,
+    [int]$Intervalo = 30,
     [int]$Dias = 30,
     [string]$Dll = (Join-Path $PSScriptRoot "..\LibreHardwareMonitor_exe\LibreHardwareMonitorLib.dll"),
     [string]$Salida = (Join-Path $PSScriptRoot "..\monitoreo\sensores")
@@ -50,14 +50,28 @@ function Leer-Sensores {
             # de carga y reloj solo los totales, para no llenar el CSV con cada núcleo
             if ($t -in "Load", "Clock" -and $s.Name -notmatch "Total|Core$|Package|Memory$|GPU Core") { continue }
             $lista.Add([pscustomobject]@{ Columna = "$($s.Hardware.Name) | $($s.Name) [$t]"; Valor = $s.Value })
+            # LibreHardwareMonitor no trae la configuración de esta placa: deja +5V y +12V sin escalar.
+            # Divisores de las ASUS AM5 con NCT6799D (ROG STRIX X670E, PRIME B650): #2 x5 y #5 x12.
+            if ($script:escala -and $s.Hardware.Name -match "NCT6799D" -and $script:escala.ContainsKey($s.Name) -and
+                $null -ne $s.Value) {
+                $e = $script:escala[$s.Name]
+                $lista.Add([pscustomobject]@{ Columna = "$($s.Hardware.Name) | $($e[0]) [Voltage]"; Valor = $s.Value * $e[1] })
+            }
         }
     }
     $lista
 }
 
+$placa = (Get-CimInstance Win32_BaseBoard).Product
+$script:escala = $null
+if ($placa -match "B650E-F|X670E|B650") { $script:escala = @{ "Voltage #2" = @("+5V", 5); "Voltage #5" = @("+12V", 12) } }
+
+# si se edita este script, termina con error para que la tarea lo reinicie (1 min) con el código nuevo
+$version = (Get-Item $PSCommandPath).LastWriteTime
+
 $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole(
     [Security.Principal.WindowsBuiltInRole]::Administrator)
-Escribir-Evento "Inicio (admin=$admin, cada $Intervalo s)."
+Escribir-Evento "Inicio (admin=$admin, cada $Intervalo s, placa: $placa)."
 
 $columnas = $null
 $dia = $null
@@ -108,6 +122,7 @@ try {
         $fs.Flush($true)
         $espera = $Intervalo * 1000 - ((Get-Date) - $ahora).TotalMilliseconds
         if ($espera -gt 0) { Start-Sleep -Milliseconds $espera }
+        if ((Get-Item $PSCommandPath).LastWriteTime -ne $version) { throw "el script cambió: se reinicia" }
     }
 } catch {
     Escribir-Evento "Error: $($_.Exception.Message)"
